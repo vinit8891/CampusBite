@@ -82,7 +82,7 @@ export function orderDetailsPath(id: string) {
 }
 
 export function trackOrderPath(id: string) {
-  return `/track-order/${encodeURIComponent(id)}`;
+  return `/orders/${encodeURIComponent(id)}`;
 }
 
 export function restaurantDetailsPath(slug: string) {

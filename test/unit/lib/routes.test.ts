@@ -27,7 +27,7 @@ describe("routes utilities", () => {
     });
 
     it("encodes trackOrderPath correctly", () => {
-      expect(trackOrderPath("ord-456")).toBe("/track-order/ord-456");
+      expect(trackOrderPath("ord-456")).toBe("/orders/ord-456");
     });
 
     it("encodes restaurantDetailsPath correctly", () => {

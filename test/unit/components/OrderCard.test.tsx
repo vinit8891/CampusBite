@@ -38,6 +38,6 @@ describe("OrderCard component", () => {
     render(<OrderCard order={mockOrder} />);
 
     const trackLink = screen.getByRole("link", { name: /track order/i });
-    expect(trackLink).toHaveAttribute("href", "/track-order/order-1");
+    expect(trackLink).toHaveAttribute("href", "/orders/order-1");
   });
 });

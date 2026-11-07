@@ -173,7 +173,7 @@ export function OrderCard({
                 showCallButton={false}
                 trackOrderHref={
                   order.status === "Out for Delivery" && orderId
-                    ? `/track-order/${orderId}`
+                    ? `/orders/${orderId}`
                     : undefined
                 }
               />

@@ -61,7 +61,7 @@ export async function handleOnlinePayment({
         });
         if (verifyRes.data.success) {
           toast.success("Payment successful!");
-          router.push(`/orders/${createdOrderId}/track`);
+          router.push(`/orders/${createdOrderId}`);
         }
       } catch (err) {
         toast.error("Payment verification failed. Please contact campus support.");

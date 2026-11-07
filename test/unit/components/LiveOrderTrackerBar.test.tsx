@@ -290,7 +290,7 @@ describe("LiveOrderTrackerBar Component & Guards", () => {
     const trackLink = screen.getByRole("link", { name: /track live courier on map/i });
     expect(trackLink).toBeInTheDocument();
     expect(trackLink).toHaveTextContent("Track");
-    expect(trackLink).toHaveAttribute("href", "/orders/order-101/track");
+    expect(trackLink).toHaveAttribute("href", "/orders/order-101");
   });
 });
 

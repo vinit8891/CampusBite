@@ -61,6 +61,16 @@ const nextConfig: NextConfig = {
         destination: "/restaurant/:path*",
         permanent: true,
       },
+      {
+        source: "/track-order/:id",
+        destination: "/orders/:id",
+        permanent: true,
+      },
+      {
+        source: "/orders/:id/track",
+        destination: "/orders/:id",
+        permanent: true,
+      },
     ];
   },
   async headers() {

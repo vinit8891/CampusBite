@@ -221,7 +221,7 @@ export function LiveOrderTrackerBar() {
   }, [activeOrder]);
 
   const orderId = activeOrder?._id || activeOrder?.id || "";
-  const trackingUrl = orderId ? `/orders/${orderId}/track` : ROUTES.MY_ORDERS;
+  const trackingUrl = orderId ? `/orders/${orderId}` : ROUTES.MY_ORDERS;
 
   // Immediate guard: Skip rendering and polling on non-customer, restricted, or dedicated order pages
   if (isRestricted || !isLoggedIn || !activeOrder || isAlreadyOnTrackingPage) {

@@ -75,7 +75,7 @@ describe("PaymentSection and handleOnlinePayment", () => {
     });
 
     expect(toast.success).toHaveBeenCalledWith("Payment successful!");
-    expect(pushMock).toHaveBeenCalledWith("/orders/660c112233445566778899aa/track");
+    expect(pushMock).toHaveBeenCalledWith("/orders/660c112233445566778899aa");
   });
 
   it("shows error toast when Razorpay SDK fails to load", async () => {

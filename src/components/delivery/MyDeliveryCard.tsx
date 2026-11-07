@@ -291,7 +291,7 @@ export function MyDeliveryCard({
         {order.status === "Out for Delivery" && (
           <button
             onClick={() =>
-              window.open(`/track-order/${order._id}`, "_blank")
+              window.open(`/orders/${order._id}`, "_blank")
             }
             className="rounded-lg bg-cyan-600 px-4 py-2 font-semibold text-white hover:bg-cyan-700"
           >

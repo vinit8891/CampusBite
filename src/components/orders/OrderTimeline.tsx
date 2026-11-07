@@ -4,31 +4,50 @@ import { CheckCircle2, Circle, XCircle } from "lucide-react";
 
 type Props = {
   status: string;
+  outletName?: string;
+  dropLocation?: string;
 };
-
-const STEPPER_STAGES = [
-  { key: "placed", label: "Order Placed", desc: "Sent to campus canteen kitchen" },
-  { key: "accepted", label: "Kitchen Accepted", desc: "Order confirmed & food being prepared" },
-  { key: "picked_up", label: "Runner Picked Up", desc: "Courier collected food from counter" },
-  { key: "arrived_gate", label: "Arrived at Gate", desc: "Courier arrived at your campus spot gate / lobby" },
-  { key: "delivered", label: "Delivered", desc: "Handover complete & enjoyed" },
-];
 
 function getStageIndex(status: string): number {
   const s = (status || "").toLowerCase().replace(/[-_]/g, " ").trim();
   if (s === "pending" || s === "placed") return 0;
-  if (["accepted", "preparing", "cooking", "in prep", "ready", "ready for pickup"].includes(s)) return 1;
-  if (["assigned", "picked up", "picked_up"].includes(s)) return 2;
-  if (["out for delivery", "arrived", "arrived at gate", "in transit", "on the way"].includes(s)) return 3;
-  if (["delivered", "completed"].includes(s)) return 4;
+  if (
+    [
+      "accepted",
+      "preparing",
+      "kitchen preparing",
+      "cooking",
+      "in prep",
+      "ready for pickup",
+      "ready",
+    ].includes(s)
+  ) {
+    return 1;
+  }
+  if (
+    [
+      "runner assigned",
+      "assigned",
+      "picked up",
+      "picked_up",
+      "out for delivery",
+      "arrived",
+      "arrived at gate",
+      "in transit",
+      "on the way",
+    ].includes(s)
+  ) {
+    return 2;
+  }
+  if (["delivered", "completed"].includes(s)) return 3;
   return 0;
 }
 
-export default function OrderTimeline({ status }: Props) {
+export default function OrderTimeline({ status, outletName, dropLocation }: Props) {
   const normalized = (status || "").toLowerCase().trim();
   if (normalized === "rejected" || normalized === "cancelled") {
     return (
-      <div className="relative z-10 flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+      <div className="flex items-start gap-4 rounded-2xl border border-red-200 bg-red-50 p-4 font-sans">
         <XCircle className="mt-0.5 text-red-600 shrink-0" size={24} />
         <div>
           <h3 className="font-bold text-red-700">
@@ -45,11 +64,34 @@ export default function OrderTimeline({ status }: Props) {
   }
 
   const currentStage = getStageIndex(status);
-  const isDelivered = currentStage >= 4;
+  const isDelivered = currentStage >= 3;
+
+  const stages = [
+    {
+      key: "placed",
+      label: "Order Placed",
+      desc: "Sent to campus canteen kitchen",
+    },
+    {
+      key: "preparing",
+      label: outletName ? `Kitchen Preparing (${outletName})` : "Kitchen Preparing",
+      desc: "Order confirmed & food being prepared",
+    },
+    {
+      key: "out_for_delivery",
+      label: "Runner Out for Delivery",
+      desc: "Courier collected food & on the way",
+    },
+    {
+      key: "delivered",
+      label: dropLocation ? `Delivered (${dropLocation})` : "Delivered",
+      desc: "Handover complete & enjoyed",
+    },
+  ];
 
   return (
-    <div className="relative z-10 flex flex-col space-y-4">
-      {STEPPER_STAGES.map((step, index) => {
+    <div className="flex flex-col space-y-4 font-sans">
+      {stages.map((step, index) => {
         const isCompleted = isDelivered || currentStage > index;
         const isCurrent = !isDelivered && currentStage === index;
 
@@ -67,7 +109,7 @@ export default function OrderTimeline({ status }: Props) {
                 <Circle className="text-stone-300 h-6 w-6" />
               )}
 
-              {index < STEPPER_STAGES.length - 1 && (
+              {index < stages.length - 1 && (
                 <div
                   className={`mt-1 h-7 w-0.5 transition-colors ${
                     isCompleted ? "bg-emerald-500" : "bg-stone-200"
