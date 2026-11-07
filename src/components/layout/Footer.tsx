@@ -56,15 +56,6 @@ export default function Footer() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Canteens Live • 8 AM – 2 AM
             </div>
-            <a
-              href="https://wa.me/919024197988"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/20 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-600/30 transition-colors"
-            >
-              <MessageCircle className="h-3 w-3" />
-              <span>Chat on WhatsApp</span>
-            </a>
           </div>
         </div>
 

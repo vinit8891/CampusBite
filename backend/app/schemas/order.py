@@ -93,6 +93,7 @@ class OrderResponse(BaseModel):
 
     id: Optional[str] = None
     _id: Optional[str] = None
+    delivery_otp: Optional[str] = None
     restaurant_id: Optional[str] = None
     restaurant_name: Optional[str] = None
     restaurant: Optional[RestaurantSnapshot] = None

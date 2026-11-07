@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Phone, MapPin, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Phone, MapPin } from "lucide-react";
 
 import { getOrderById, findOrderInStorage } from "@/services/orderService";
 import { AuthHttpError } from "@/services/authFetch";
@@ -13,7 +13,8 @@ import { usePolling } from "@/hooks/usePolling";
 import type { Order } from "@/types/orders";
 import { ROUTES, restaurantDetailsPath } from "@/lib/routes";
 import OrderTimeline from "@/components/orders/OrderTimeline";
-import { getCalibratedAppPrice, calculateCodRounding } from "@/lib/pricingEngine";
+import { OrderTrackingMap } from "@/components/orders/OrderTrackingMap";
+import { BillBreakdown } from "@/components/orders/BillBreakdown";
 import { formatINR } from "@/lib/formatters";
 
 const ReviewModal = dynamic(
@@ -270,12 +271,17 @@ export default function OrderTrackingAndDetailsPage() {
   const isDelivered = normalizedStatus === "DELIVERED" || normalizedStatus === "COMPLETED";
   const { title: statusTitle, subtitle: statusSubtitle, showOtp } = getStatusHeroDetails(order.status);
 
-  const rawOtp =
-    order.delivery_otp ??
+  // Safe fallback across key casing for 4-digit Delivery OTP
+  const otpCode =
+    order.delivery_otp ||
+    (order as unknown as { deliveryOtp?: string | number })?.deliveryOtp ||
+    (order as unknown as { otp?: string | number })?.otp ||
+    (order as unknown as { verification_otp?: string | number })?.verification_otp ||
     (order as unknown as { handover_otp?: string | number })?.handover_otp;
+
   const formattedOtp =
-    rawOtp != null && String(rawOtp).trim() !== ""
-      ? String(rawOtp).padStart(4, "0")
+    otpCode != null && String(otpCode).trim() !== ""
+      ? String(otpCode).padStart(4, "0")
       : "----";
 
   const eta = order.estimated_delivery || order.estimated_time || "15–20 mins";
@@ -299,69 +305,6 @@ export default function OrderTrackingAndDetailsPage() {
     (order as unknown as { runner?: { name?: string; phone?: string; vehicle?: string } })?.runner;
 
   const items = Array.isArray(order.items) ? order.items : [];
-
-  const computedSubtotal =
-    items.length > 0
-      ? items.reduce(
-          (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
-          0
-        )
-      : Number(order.items_subtotal || order.food_subtotal || 0);
-
-  const breakdown = order.pricing_breakdown as
-    | {
-        appSubtotal?: number;
-        food_subtotal?: number;
-        gstAmount?: number;
-        restaurant_gst?: number;
-        platformTechFee?: number;
-        platform_fee?: number;
-        deliveryFee?: number;
-        delivery_fee?: number;
-        tip_amount?: number;
-      }
-    | undefined;
-
-  const subtotal = computedSubtotal;
-  const isTakeaway = order.delivery_type === "COUNTER_TAKEAWAY";
-
-  const deliveryFee =
-    order.delivery_fee != null
-      ? Number(order.delivery_fee)
-      : breakdown?.deliveryFee ??
-        breakdown?.delivery_fee ??
-        (isTakeaway ? 0 : 15);
-
-  const platformFee =
-    order.platform_fee != null
-      ? Number(order.platform_fee)
-      : breakdown?.platformTechFee ??
-        breakdown?.platform_fee ??
-        (isTakeaway ? 2 : 3);
-
-  const gst =
-    order.gst != null
-      ? Number(order.gst)
-      : order.restaurant_gst != null
-      ? Number(order.restaurant_gst)
-      : breakdown?.gstAmount ??
-        breakdown?.restaurant_gst ??
-        Number((subtotal * 0.05).toFixed(2));
-
-  const tip = Number(order.tip_amount ?? breakdown?.tip_amount ?? 0);
-  const discountAmount = Number(order.discount_amount ?? 0);
-
-  const isCash =
-    order.payment_method?.toLowerCase().includes("cash") ||
-    order.payment_method?.toUpperCase() === "COD";
-
-  const theoreticalTotal = Number(
-    (subtotal + gst + platformFee + deliveryFee + tip - discountAmount).toFixed(2)
-  );
-
-  const codInfo = isCash ? calculateCodRounding(theoreticalTotal) : null;
-  const totalPaid =
-    order.total ?? order.total_amount ?? (codInfo ? codInfo.roundedTotal : theoreticalTotal);
 
   const landmark = (order as unknown as { landmark?: string })?.landmark;
   const instructions =
@@ -429,13 +372,18 @@ export default function OrderTrackingAndDetailsPage() {
                 </p>
               </div>
               <div>
-                <span className="tracking-widest text-2xl font-black text-orange-600 bg-orange-50 px-4 py-2 rounded-xl border border-orange-200">
-                  {order.delivery_otp || "----"}
+                <span className="inline-block tracking-widest text-2xl font-black text-orange-600 bg-orange-50 px-4 py-2 rounded-xl border border-orange-200 font-mono">
+                  {formattedOtp}
                 </span>
               </div>
             </div>
           </section>
         )}
+
+        {/* Interactive Google Maps Live Tracking Container */}
+        <div className="mt-4">
+          <OrderTrackingMap order={order} />
+        </div>
 
         {/* 4. Streamlined 4-Stage Stepper (OrderTimeline.tsx) */}
         <section className="mt-4 rounded-3xl border border-stone-200/80 bg-white p-5 sm:p-6 shadow-sm">
@@ -577,8 +525,8 @@ export default function OrderTrackingAndDetailsPage() {
 
           <div className="divide-y divide-stone-100">
             {items.map((item, idx) => {
-              const calibratedPrice = getCalibratedAppPrice(item.price);
-              const itemTotal = calibratedPrice * (item.quantity || 1);
+              const itemPrice = Number(item.price || 0);
+              const itemTotal = itemPrice * (item.quantity || 1);
 
               return (
                 <div
@@ -602,11 +550,11 @@ export default function OrderTrackingAndDetailsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-stone-900 text-sm truncate">{item.name}</p>
                     <p className="text-xs text-stone-500 mt-0.5">
-                      {item.quantity} × ₹{calibratedPrice}
+                      {item.quantity} × ₹{itemPrice}
                     </p>
                   </div>
                   <p className="text-sm font-extrabold text-stone-900">
-                    ₹{itemTotal}
+                    ₹{formatINR(itemTotal)}
                   </p>
                 </div>
               );
@@ -614,65 +562,8 @@ export default function OrderTrackingAndDetailsPage() {
           </div>
         </section>
 
-        {/* Bill Breakdown */}
-        <section className="mt-4 rounded-3xl border border-stone-200/80 bg-white p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-stone-900">Bill Breakdown</h3>
-            <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold text-stone-700 border border-stone-200">
-              {isCash ? "💵 COD" : "💳 UPI"}
-            </span>
-          </div>
-
-          <div className="space-y-2.5 text-xs text-stone-600">
-            <div className="flex items-center justify-between">
-              <span>Subtotal</span>
-              <span className="font-semibold text-stone-900">₹{formatINR(subtotal)}</span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span>Delivery Charge</span>
-              <span className="font-semibold text-stone-900">
-                {deliveryFee === 0 ? "FREE" : `₹${formatINR(deliveryFee)}`}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span>Platform Fee</span>
-              <span className="font-semibold text-stone-900">₹{formatINR(platformFee)}</span>
-            </div>
-
-            {gst > 0 && (
-              <div className="flex items-center justify-between text-stone-500">
-                <span>GST (5%)</span>
-                <span className="font-medium text-stone-800">₹{formatINR(gst)}</span>
-              </div>
-            )}
-
-            {tip > 0 && (
-              <div className="flex items-center justify-between text-emerald-600 font-medium">
-                <span>Courier Tip</span>
-                <span>₹{formatINR(tip)}</span>
-              </div>
-            )}
-
-            {discountAmount > 0 && (
-              <div className="flex items-center justify-between text-emerald-600 font-medium">
-                <span>Discount</span>
-                <span>-₹{formatINR(discountAmount)}</span>
-              </div>
-            )}
-
-            <div className="pt-3 border-t border-stone-200 flex items-center justify-between text-stone-900">
-              <div>
-                <span className="text-sm font-bold">Total Paid</span>
-                <p className="text-[10px] text-stone-400">Inclusive of all taxes & fees</p>
-              </div>
-              <span className="text-xl font-black text-orange-600">
-                ₹{formatINR(totalPaid)}
-              </span>
-            </div>
-          </div>
-        </section>
+        {/* Bill Breakdown Component */}
+        <BillBreakdown order={order} className="mt-4" />
 
         {/* 7. Post-Delivery Review / Actions */}
         {isDelivered && (

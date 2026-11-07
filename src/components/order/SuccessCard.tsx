@@ -2,16 +2,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { ROUTES, orderDetailsPath, trackOrderPath } from "@/lib/routes";
+import { useSearchParams } from "next/navigation";
 
-export default function SuccessCard() {
-  const router = useRouter();
+export interface SuccessCardProps {
+  orderId?: string;
+}
+
+export default function SuccessCard({ orderId: initialOrderId }: SuccessCardProps) {
   const searchParams = useSearchParams();
-  const [resolvedOrderId, setResolvedOrderId] = useState<string>("");
+  const [resolvedOrderId, setResolvedOrderId] = useState<string>(initialOrderId || "");
 
   useEffect(() => {
+    if (initialOrderId && initialOrderId.trim() && initialOrderId !== "undefined" && initialOrderId !== "null") {
+      setResolvedOrderId(initialOrderId.trim());
+      return;
+    }
+
     const fromQuery = searchParams.get("orderId");
     if (fromQuery && fromQuery.trim() && fromQuery !== "undefined" && fromQuery !== "null") {
       setResolvedOrderId(fromQuery.trim());
@@ -37,19 +43,12 @@ export default function SuccessCard() {
         // ignore
       }
     }
-  }, [searchParams]);
+  }, [initialOrderId, searchParams]);
 
-  const handleViewDetails = () => {
-    if (resolvedOrderId && resolvedOrderId !== "undefined" && resolvedOrderId !== "null") {
-      router.push(orderDetailsPath(resolvedOrderId));
-    } else {
-      console.warn("SuccessCard: order.id and order._id are undefined, routing to /orders/last");
-      router.push("/orders/last");
-    }
-  };
+  const targetOrderId = resolvedOrderId || "last";
 
   return (
-    <div className="w-full max-w-xl rounded-3xl border border-stone-200 bg-white p-8 sm:p-10 text-center shadow-lg animate-in fade-in zoom-in-95 duration-300">
+    <div className="w-full max-w-xl rounded-3xl border border-stone-200 bg-white p-8 sm:p-10 text-center shadow-lg animate-in fade-in zoom-in-95 duration-300 font-sans">
       <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-100 text-5xl">
         🎉
       </div>
@@ -71,35 +70,22 @@ export default function SuccessCard() {
         Thank you for ordering with CampusBite. Your canteen is actively preparing your items.
       </p>
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Button
-          type="button"
-          onClick={handleViewDetails}
-          className="w-full sm:w-auto px-7 py-3 font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-xl shadow-xs"
+      {/* Primary CTA and Secondary Link */}
+      <div className="mt-8 flex flex-col items-center gap-2 w-full">
+        <Link
+          className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-orange-600/30 transition text-center flex items-center justify-center gap-2"
+          href={`/orders/${targetOrderId}`}
         >
-          View Details
-        </Button>
+          <span>📍</span> Track Order & View Details
+        </Link>
 
-        {resolvedOrderId ? (
-          <Link href={trackOrderPath(resolvedOrderId)} className="w-full sm:w-auto">
-            <Button
-              variant="outline"
-              className="w-full px-7 py-3 font-bold text-blue-600 border-blue-200 hover:bg-blue-50 rounded-xl"
-            >
-              📍 Track Order
-            </Button>
-          </Link>
-        ) : null}
-
-        <Link href={ROUTES.HOME} className="w-full sm:w-auto">
-          <Button
-            variant="ghost"
-            className="w-full px-7 py-3 font-semibold text-stone-600 hover:bg-stone-100 rounded-xl"
-          >
-            Back to Home
-          </Button>
+        <Link
+          className="text-xs font-semibold text-gray-500 hover:text-gray-800 text-center py-2 transition"
+          href="/menu"
+        >
+          Order More Items →
         </Link>
       </div>
     </div>
   );
-}
+}

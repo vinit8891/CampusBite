@@ -16,3 +16,6 @@ export {
   OrderReceipt,
   type PaymentBreakdownProps,
 } from "./PaymentBreakdown";
+export { BillBreakdown, type BillBreakdownProps } from "./BillBreakdown";
+export { OrderTrackingMap, type OrderTrackingMapProps } from "./OrderTrackingMap";
+

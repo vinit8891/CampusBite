@@ -1561,6 +1561,42 @@ async def fetch_order(
 
     _assert_order_access(order, current_user)
 
+    # Calculate subtotal dynamically as true sum of all ordered items
+    if order.get("items"):
+        calculated_subtotal = round(
+            sum(
+                float(item.get("price", 0)) * int(item.get("quantity", 1))
+                for item in order["items"]
+            ),
+            2,
+        )
+        order["items_subtotal"] = calculated_subtotal
+        delivery_fee = float(order.get("delivery_fee") if order.get("delivery_fee") is not None else 15.0)
+        platform_fee = float(order.get("platform_fee") if order.get("platform_fee") is not None else 3.0)
+        gst = round(calculated_subtotal * 0.05, 2)
+        order["delivery_fee"] = delivery_fee
+        order["platform_fee"] = platform_fee
+        order["gst"] = gst
+        order["total_amount"] = round(calculated_subtotal + delivery_fee + platform_fee + gst, 2)
+        order["total"] = order["total_amount"]
+
+    # Ensure 4-digit delivery_otp is generated if null and explicitly included
+    delivery_otp = order.get("delivery_otp") or order.get("otp") or order.get("handover_otp")
+    if not delivery_otp:
+        delivery_otp = f"{random.randint(1000, 9999)}"
+        order["delivery_otp"] = delivery_otp
+        try:
+            from app.database import database
+            await database["orders"].update_one(
+                get_order_query(order_id),
+                {"$set": {"delivery_otp": delivery_otp}},
+            )
+        except Exception:
+            pass
+    else:
+        delivery_otp = str(delivery_otp)
+        order["delivery_otp"] = delivery_otp
+
     # Retrieve restaurant info
     restaurant_data = await _resolve_restaurant_snapshot(order)
 
@@ -1572,7 +1608,9 @@ async def fetch_order(
     if not order.get("restaurant_longitude"):
         order["restaurant_longitude"] = restaurant_data.get("longitude", 73.8242)
 
-    return _public_order(order)
+    response = _public_order(order)
+    response["delivery_otp"] = str(delivery_otp)
+    return response
 
 
 @router.put("/{order_id}/status")
